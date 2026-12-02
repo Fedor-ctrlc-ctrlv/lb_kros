@@ -1,0 +1,84 @@
+<section class="login-page" aria-labelledby="login-title">
+  <mat-card>
+    <mat-card-content>
+      <p class="eyebrow">LINUX AUDIT</p>
+
+      <h1 id="login-title">Вход в систему</h1>
+
+      <p>
+        Проверяйте изменения конфигурации
+        и результаты аудита.
+      </p>
+
+      @if (reason === 'expired') {
+        <p role="status">
+          Сеанс завершён. Войдите повторно.
+        </p>
+      }
+
+      @if (reason === 'unavailable') {
+        <p role="status">
+          Не удалось проверить сеанс.
+          Проверьте соединение с сервером.
+        </p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline">
+          <mat-label>Логин</mat-label>
+
+          <input
+            matInput
+            formControlName="username"
+            autocomplete="username"
+          >
+
+          @if (form.controls.username.invalid) {
+            <mat-error>Введите логин</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Пароль</mat-label>
+
+          <input
+            matInput
+            formControlName="password"
+            autocomplete="current-password"
+            [type]="showPassword() ? 'text' : 'password'"
+          >
+
+          <button
+            mat-button
+            matSuffix
+            type="button"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-label]="
+              showPassword()
+                ? 'Скрыть пароль'
+                : 'Показать пароль'
+            "
+          >
+            {{ showPassword() ? 'Скрыть' : 'Показать' }}
+          </button>
+
+          @if (form.controls.password.invalid) {
+            <mat-error>Введите пароль</mat-error>
+          }
+        </mat-form-field>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="busy()"
+        >
+          {{ busy() ? 'Выполняется вход…' : 'Войти' }}
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</section>

@@ -1,0 +1,42 @@
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 65vh;
+}
+
+mat-card {
+  width: min(100%, 440px);
+  box-sizing: border-box;
+}
+
+mat-card-content {
+  padding: 28px !important;
+}
+
+h1 {
+  margin: 8px 0 12px;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  margin-top: 0;
+}
