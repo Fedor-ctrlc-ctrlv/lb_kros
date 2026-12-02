@@ -1,0 +1,95 @@
+<h2 mat-dialog-title>
+  {{ host ? 'Редактирование машины' : 'Новая машина' }}
+</h2>
+
+<mat-dialog-content>
+  <form
+    id="host-form"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <mat-form-field appearance="outline">
+      <mat-label>Название</mat-label>
+      <input matInput formControlName="name">
+
+      @if (form.controls.name.invalid) {
+        <mat-error>Введите название</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Hostname</mat-label>
+
+      <input
+        matInput
+        formControlName="hostname"
+        spellcheck="false"
+      >
+
+      <mat-hint>
+        Должен точно совпадать с system.hostname в снимке
+      </mat-hint>
+
+      @if (form.controls.hostname.invalid) {
+        <mat-error>Введите hostname</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Описание</mat-label>
+      <textarea
+        matInput
+        formControlName="description"
+        rows="2"
+      ></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Операционная система</mat-label>
+      <input
+        matInput
+        formControlName="os"
+        placeholder="Ubuntu 24.04"
+      >
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Версия ядра</mat-label>
+        <input matInput formControlName="kernel">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Архитектура</mat-label>
+        <input
+          matInput
+          formControlName="architecture"
+          placeholder="x86_64"
+        >
+      </mat-form-field>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button
+    mat-button
+    mat-dialog-close
+    [disabled]="busy()"
+  >
+    Отмена
+  </button>
+
+  <button
+    mat-flat-button
+    type="submit"
+    form="host-form"
+    [disabled]="busy()"
+  >
+    {{ busy() ? 'Сохранение…' : 'Сохранить' }}
+  </button>
+</mat-dialog-actions>

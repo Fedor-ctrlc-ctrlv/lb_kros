@@ -6,13 +6,20 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'overview',
+    redirectTo: 'hosts',
   },
   {
     path: 'login',
     loadComponent: () =>
       import('./features/login/login').then((m) => m.Login),
     title: 'Вход — Linux Audit',
+  },
+  {
+    path: 'hosts',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/hosts/hosts').then((m) => m.Hosts),
+    title: 'Машины — Linux Audit',
   },
   {
     path: 'overview',
@@ -23,6 +30,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'overview',
+    redirectTo: 'hosts',
   },
 ];

@@ -79,7 +79,7 @@ export class Login {
       finalize(() => this.busy.set(false)),
     ).subscribe({
       next: () => {
-        void this.router.navigateByUrl('/overview');
+        void this.router.navigateByUrl('/hosts');
       },
       error: (error: unknown) => {
         if (

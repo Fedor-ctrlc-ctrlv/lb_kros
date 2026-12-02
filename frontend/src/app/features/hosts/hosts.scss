@@ -1,0 +1,104 @@
+:host {
+  display: block;
+  max-width: 1400px;
+  margin: auto;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.page-heading p {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filters {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.search {
+  flex: 1;
+  min-width: 220px;
+}
+
+mat-button-toggle-group {
+  margin-top: 4px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  min-width: 850px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+
+mat-card {
+  min-width: 0;
+}
+
+mat-card-title,
+mat-card-subtitle,
+td,
+dd {
+  overflow-wrap: anywhere;
+}
+
+mat-card-content {
+  padding-top: 12px;
+}
+
+mat-card-actions {
+  margin-top: auto;
+}
+
+dl {
+  margin-bottom: 0;
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+dt {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+dd {
+  margin: 0;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

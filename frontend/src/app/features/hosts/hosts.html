@@ -1,0 +1,284 @@
+<div class="page-heading">
+  <div>
+    <h1>Машины</h1>
+    <p>
+      Найдено: {{ visibleHosts().length }}
+      из {{ hosts().length }}
+    </p>
+  </div>
+
+  <div class="buttons">
+    <button
+      mat-stroked-button
+      (click)="load()"
+      [disabled]="loading() || deletingId() !== null"
+    >
+      Обновить
+    </button>
+
+    @if (auth.isAdmin()) {
+      <button
+        mat-flat-button
+        (click)="openForm()"
+        [disabled]="loading() || deletingId() !== null"
+      >
+        Добавить машину
+      </button>
+    }
+  </div>
+</div>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="search">
+    <mat-label>Поиск машин</mat-label>
+    <input
+      matInput
+      [formControl]="search"
+      placeholder="Название, hostname, ОС или описание"
+    >
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Сортировка</mat-label>
+
+    <mat-select
+      [value]="orderKey()"
+      (selectionChange)="changeOrder($event.value)"
+    >
+      <mat-option value="name.asc">Название А–Я</mat-option>
+      <mat-option value="name.desc">Название Я–А</mat-option>
+      <mat-option value="hostname.asc">Hostname А–Я</mat-option>
+      <mat-option value="hostname.desc">Hostname Я–А</mat-option>
+      <mat-option value="os.asc">ОС А–Я</mat-option>
+      <mat-option value="os.desc">ОС Я–А</mat-option>
+      <mat-option value="created_at.desc">Сначала новые</mat-option>
+      <mat-option value="created_at.asc">Сначала старые</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-button-toggle-group
+    aria-label="Вид списка"
+    [value]="view()"
+    (change)="view.set($event.value)"
+  >
+    <mat-button-toggle value="table">
+      Таблица
+    </mat-button-toggle>
+
+    <mat-button-toggle value="cards">
+      Карточки
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
+@if (loading()) {
+  <p role="status">Загрузка машин…</p>
+}
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (!loading() && !error() && visibleHosts().length === 0) {
+  <p>
+    {{
+      hosts().length
+        ? 'По вашему запросу ничего не найдено.'
+        : 'Машин пока нет.'
+    }}
+  </p>
+}
+
+@if (visibleHosts().length > 0) {
+  @if (view() === 'table') {
+    <div class="table-wrap">
+      <table
+        mat-table
+        [dataSource]="visibleHosts()"
+        matSort
+        [matSortActive]="sort().active"
+        [matSortDirection]="sort().direction"
+        [matSortDisableClear]="true"
+        (matSortChange)="changeSort($event)"
+      >
+        <ng-container matColumnDef="name">
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            mat-sort-header
+          >
+            Название
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            <strong>{{ host.name }}</strong>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="hostname">
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            mat-sort-header
+          >
+            Hostname
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            {{ host.hostname }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="os">
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            mat-sort-header
+          >
+            ОС
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            {{ host.os || 'Не указана' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="baseline">
+          <th mat-header-cell *matHeaderCellDef>
+            Эталон
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            {{ host.baseline_audit_id ?? 'Не выбран' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="policy">
+          <th mat-header-cell *matHeaderCellDef>
+            Политика
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            {{ host.policy_id ?? 'Не назначена' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            Действия
+          </th>
+
+          <td mat-cell *matCellDef="let host">
+            <div class="buttons">
+              <button
+                mat-button
+                (click)="openForm(host)"
+                [disabled]="loading() || deletingId() !== null"
+                [attr.aria-label]="
+                  'Редактировать машину ' + host.name
+                "
+              >
+                Изменить
+              </button>
+
+              <button
+                mat-button
+                (click)="remove(host)"
+                [disabled]="loading() || deletingId() !== null"
+                [attr.aria-label]="
+                  'Удалить машину ' + host.name
+                "
+              >
+                Удалить
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr
+          mat-header-row
+          *matHeaderRowDef="columns()"
+        ></tr>
+
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns();"
+        ></tr>
+      </table>
+    </div>
+  } @else {
+    <div class="cards">
+      @for (host of visibleHosts(); track host.id) {
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>
+              {{ host.name }}
+            </mat-card-title>
+
+            <mat-card-subtitle>
+              {{ host.hostname }}
+            </mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <p>{{ host.description || 'Без описания' }}</p>
+
+            <dl>
+              <div>
+                <dt>ОС</dt>
+                <dd>{{ host.os || 'Не указана' }}</dd>
+              </div>
+
+              <div>
+                <dt>Ядро</dt>
+                <dd>{{ host.kernel || 'Не указано' }}</dd>
+              </div>
+
+              <div>
+                <dt>Архитектура</dt>
+                <dd>{{ host.architecture || 'Не указана' }}</dd>
+              </div>
+
+              <div>
+                <dt>Эталон</dt>
+                <dd>{{ host.baseline_audit_id ?? 'Не выбран' }}</dd>
+              </div>
+
+              <div>
+                <dt>Политика</dt>
+                <dd>{{ host.policy_id ?? 'Не назначена' }}</dd>
+              </div>
+
+              <div>
+                <dt>Добавлена</dt>
+                <dd>
+                  {{ host.created_at | date:'dd.MM.yyyy HH:mm' }}
+                </dd>
+              </div>
+            </dl>
+          </mat-card-content>
+
+          @if (auth.isAdmin()) {
+            <mat-card-actions>
+              <button
+                mat-button
+                (click)="openForm(host)"
+                [disabled]="loading() || deletingId() !== null"
+              >
+                Изменить
+              </button>
+
+              <button
+                mat-button
+                (click)="remove(host)"
+                [disabled]="loading() || deletingId() !== null"
+              >
+                Удалить
+              </button>
+            </mat-card-actions>
+          }
+        </mat-card>
+      }
+    </div>
+  }
+}
