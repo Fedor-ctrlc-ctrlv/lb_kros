@@ -29,6 +29,15 @@ export const routes: Routes = [
     title: 'Обзор — Linux Audit',
   },
   {
+  path: 'hosts/:id',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/host-detail/host-detail')
+      .then((m) => m.HostDetail),
+  title: 'Машина — Linux Audit',
+},
+
+  {
     path: '**',
     redirectTo: 'hosts',
   },

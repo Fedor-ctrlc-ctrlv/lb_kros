@@ -111,7 +111,9 @@
           </th>
 
           <td mat-cell *matCellDef="let host">
-            <strong>{{ host.name }}</strong>
+            <a [routerLink]="['/hosts', host.id]">
+  {{ host.name }}
+</a>
           </td>
         </ng-container>
 
@@ -211,9 +213,11 @@
       @for (host of visibleHosts(); track host.id) {
         <mat-card>
           <mat-card-header>
-            <mat-card-title>
-              {{ host.name }}
-            </mat-card-title>
+           <mat-card-title>
+  <a [routerLink]="['/hosts', host.id]">
+    {{ host.name }}
+  </a>
+</mat-card-title>
 
             <mat-card-subtitle>
               {{ host.hostname }}

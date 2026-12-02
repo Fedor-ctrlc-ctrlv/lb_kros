@@ -24,6 +24,13 @@ export class HostsService {
     return this.http.patch<Host>(`${this.url}/${id}`, input);
   }
 
+  assignPolicy(id: number, policyId: number | null) {
+  return this.http.patch<Host>(
+    `${this.url}/${id}`,
+    { policy_id: policyId },
+  );
+}
+
   remove(id: number) {
     return this.http.delete<void>(`${this.url}/${id}`);
   }

@@ -1,0 +1,425 @@
+<a mat-button routerLink="/hosts">← Все машины</a>
+
+@if (loading()) {
+  <p role="status">Загрузка машины…</p>
+}
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<button
+  mat-stroked-button
+  (click)="refresh()"
+  [disabled]="loading() || busy() !== null"
+>
+  Обновить
+</button>
+
+@if (!loading()) {
+  @if (host(); as machine) {
+    <div class="heading">
+      <div>
+        <h1>{{ machine.name }}</h1>
+        <p>
+          {{ machine.hostname }} ·
+          {{ machine.os || 'ОС не указана' }}
+        </p>
+        <p>{{ machine.description }}</p>
+      </div>
+
+      <p>
+        Эталон:
+        <strong>
+          {{ machine.baseline_audit_id ?? 'Не выбран' }}
+        </strong>
+      </p>
+    </div>
+
+    @if (actionError()) {
+      <p class="error" role="alert">{{ actionError() }}</p>
+    }
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Политика машины</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="controls">
+          <mat-form-field appearance="outline">
+            <mat-label>Политика безопасности</mat-label>
+
+            <mat-select
+              [formControl]="policyControl"
+              [canSelectNullableOptions]="true"
+            >
+              <mat-option [value]="null">
+                Без политики
+              </mat-option>
+
+              @for (policy of policies(); track policy.id) {
+                <mat-option [value]="policy.id">
+                  {{ policy.name }}
+                  {{ policy.configured ? '' : ' — не настроена' }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (auth.isAdmin()) {
+            <button
+              mat-flat-button
+              (click)="savePolicy()"
+              [disabled]="
+                busy() !== null ||
+                policyControl.value === machine.policy_id
+              "
+            >
+              Сохранить
+            </button>
+          }
+        </div>
+
+        <p>
+          Без политики выполняется только сравнение с эталоном.
+        </p>
+      </mat-card-content>
+    </mat-card>
+
+    @if (auth.isAdmin()) {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Загрузить снимок</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          <div class="controls">
+            <label>
+              <span class="file-label">
+                JSON-файл до 32 MiB
+              </span>
+
+              <input
+                #snapshotFile
+                type="file"
+                accept=".json,application/json"
+                (change)="chooseFile($event)"
+                [disabled]="busy() !== null"
+              >
+            </label>
+
+            <button
+              mat-flat-button
+              (click)="upload(snapshotFile)"
+              [disabled]="!file() || busy() !== null"
+            >
+              {{
+                busy() === 'upload'
+                  ? 'Загрузка…'
+                  : 'Загрузить'
+              }}
+            </button>
+          </div>
+
+          <p>
+            Hostname внутри снимка должен совпадать
+            с {{ machine.hostname }}.
+          </p>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <section>
+      <div class="heading">
+        <h2>Снимки</h2>
+
+        @if (
+          auth.isAdmin() &&
+          machine.baseline_audit_id !== null
+        ) {
+          <button
+            mat-stroked-button
+            (click)="clearBaseline()"
+            [disabled]="busy() !== null"
+          >
+            Сбросить эталон
+          </button>
+        }
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Время сбора</th>
+              <th>Версия</th>
+              <th>Состояние</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (audit of snapshots(); track audit.id) {
+              <tr>
+                <td>
+                  {{ audit.id }}
+
+                  @if (audit.id === machine.baseline_audit_id) {
+                    <strong>Эталон</strong>
+                  }
+                </td>
+
+                <td>
+                  {{
+                    audit.snapshot_created_at
+                      | date:'dd.MM.yyyy HH:mm:ss'
+                  }}
+                </td>
+
+                <td>{{ audit.snapshot_version }}</td>
+                <td>{{ audit.status }}</td>
+
+                <td class="buttons">
+                  <button
+                    mat-button
+                    (click)="showSnapshotSummary(audit.id)"
+                    [disabled]="busy() !== null"
+                  >
+                    Состав
+                  </button>
+
+                  <button
+                    mat-button
+                    (click)="download(audit.id)"
+                    [disabled]="busy() !== null"
+                  >
+                    Скачать JSON
+                  </button>
+
+                  @if (auth.isAdmin()) {
+                    <button
+                      mat-button
+                      (click)="setBaseline(audit)"
+                      [disabled]="
+                        busy() !== null ||
+                        audit.status !== 'COMPLETED' ||
+                        audit.id === machine.baseline_audit_id
+                      "
+                    >
+                      Назначить эталоном
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">Снимков пока нет.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (snapshotSummary(); as counts) {
+        <p role="status">
+          Снимок №{{ counts.audit_id }}:
+          файловых объектов — {{ counts.files }},
+          пользователей — {{ counts.users }},
+          групп — {{ counts.groups }},
+          служб — {{ counts.services }},
+          источников cron — {{ counts.cron_jobs }}.
+        </p>
+      }
+    </section>
+
+    @if (auth.isAdmin()) {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Запустить анализ</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          <div class="controls">
+            <mat-form-field appearance="outline">
+              <mat-label>Проверяемый снимок</mat-label>
+
+              <mat-select
+                [value]="currentId()"
+                (selectionChange)="currentId.set($event.value)"
+                [disabled]="busy() !== null"
+              >
+                @for (audit of snapshots(); track audit.id) {
+                  @if (audit.status === 'COMPLETED') {
+                    <mat-option [value]="audit.id">
+                      №{{ audit.id }} —
+                      {{
+                        audit.snapshot_created_at
+                          | date:'dd.MM.yyyy HH:mm:ss'
+                      }}
+                    </mat-option>
+                  }
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <button
+              mat-flat-button
+              (click)="analyze()"
+              [disabled]="
+                busy() !== null ||
+                currentId() === null ||
+                machine.baseline_audit_id === null ||
+                policyControl.value !== machine.policy_id
+              "
+            >
+              {{
+                busy() === 'analysis'
+                  ? 'Выполняется анализ…'
+                  : 'Сравнить'
+              }}
+            </button>
+          </div>
+
+          @if (policyControl.value !== machine.policy_id) {
+            <p>Перед анализом сохраните выбранную политику.</p>
+          }
+
+          @if (machine.baseline_audit_id === null) {
+            <p>Сначала назначьте эталон в таблице снимков.</p>
+          }
+
+          @if (
+            currentId() !== null &&
+            currentId() === machine.baseline_audit_id
+          ) {
+            <p>
+              Выбран сам эталон: сравнение не должно найти
+              изменений, но политика всё равно проверяется.
+            </p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (selectedAnalysis(); as run) {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>
+            Анализ №{{ run.id }}
+          </mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          <p>
+            Снимок №{{ run.current_audit_id }} ·
+            Эталон №{{ run.baseline_audit_id }}
+          </p>
+
+          <p>
+            {{ policyStatus(run.summary.policy_evaluation.status) }}
+          </p>
+
+          <div class="summary">
+            <p>
+              <strong>{{ run.summary.changes }}</strong>
+              Изменений
+            </p>
+            <p>
+              <strong>{{ run.summary.checks.fail }}</strong>
+              Нарушений
+            </p>
+            <p>
+              <strong>{{ run.summary.checks.unknown }}</strong>
+              Не удалось проверить
+            </p>
+            <p>
+              <strong>{{ run.summary.checks.pass }}</strong>
+              Проверок пройдено
+            </p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <section>
+      <div class="heading">
+        <h2>История анализов</h2>
+
+        <button
+          mat-stroked-button
+          (click)="loadHistory()"
+          [disabled]="historyLoading() || busy() !== null"
+        >
+          Обновить историю
+        </button>
+      </div>
+
+      @if (historyLoading()) {
+        <p role="status">Загрузка истории…</p>
+      }
+
+      @if (historyError()) {
+        <p class="error" role="alert">{{ historyError() }}</p>
+      }
+
+      @if (!historyError() && !historyLoading()) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Дата запуска</th>
+                <th>Снимок</th>
+                <th>Эталон</th>
+                <th>Изменений</th>
+                <th>Нарушений</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (run of history().items; track run.id) {
+                <tr>
+                  <td>{{ run.id }}</td>
+                  <td>
+                    {{ run.created_at | date:'dd.MM.yyyy HH:mm:ss' }}
+                  </td>
+                  <td>{{ run.current_audit_id }}</td>
+                  <td>{{ run.baseline_audit_id }}</td>
+                  <td>{{ run.summary.changes }}</td>
+                  <td>{{ run.summary.checks.fail }}</td>
+                  <td>
+                    <button
+                      mat-button
+                      (click)="selectedAnalysis.set(run)"
+                    >
+                      Сводка
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">
+                    На этой странице анализов нет.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <mat-paginator
+        [length]="history().total"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[10, 20, 50]"
+        [disabled]="historyLoading() || busy() !== null"
+        (page)="pageChanged($event)"
+        aria-label="Страницы истории"
+      ></mat-paginator>
+    </section>
+  }
+}

@@ -31,6 +31,7 @@ import { Host } from '../../core/api/host.model';
 import { HostsService } from '../../core/api/hosts.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { HostForm } from './host-form';
+import { RouterLink } from '@angular/router';
 
 type SortField = 'name' | 'hostname' | 'os' | 'created_at';
 
@@ -38,6 +39,7 @@ type SortField = 'name' | 'hostname' | 'os' | 'created_at';
   selector: 'app-hosts',
   standalone: true,
   imports: [
+    RouterLink,
     DatePipe,
     ReactiveFormsModule,
     MatButtonModule,
