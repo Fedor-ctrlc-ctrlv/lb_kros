@@ -49,6 +49,16 @@ func Register(
 		access.RequireAuth(h.getPolicy),
 	)
 
+	mux.HandleFunc(
+		"GET /api/v1/hosts/{id}/analyses",
+		access.RequireAuth(h.listByHost),
+	)
+
+	mux.HandleFunc(
+		"GET /api/v1/audits/{id}/analyses",
+		access.RequireAuth(h.listByAudit),
+	)
+
 	mux.Handle("/", base)
 	return mux
 }
