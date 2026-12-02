@@ -1,0 +1,484 @@
+<div class="top">
+  @if (hostId(); as id) {
+    <a mat-button [routerLink]="['/hosts', id]">
+      ← К машине
+    </a>
+  } @else {
+    <a mat-button routerLink="/hosts">
+      ← Все машины
+    </a>
+  }
+
+  <button
+    mat-stroked-button
+    (click)="refresh()"
+    [disabled]="loading()"
+  >
+    Обновить
+  </button>
+</div>
+
+@if (loading()) {
+  <p role="status">Загрузка отчёта…</p>
+}
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (report(); as run) {
+  <h1>Анализ №{{ run.id }}</h1>
+
+  <p>
+    {{ run.created_at | date:'dd.MM.yyyy HH:mm:ss' }} ·
+    Снимок №{{ run.current_audit_id }} ·
+    Эталон №{{ run.baseline_audit_id }}
+  </p>
+
+  <p>
+    Политика анализа:
+    {{ run.policy_id ?? 'Не назначена' }}
+  </p>
+
+  <p>
+    {{ policyLabel(run.summary.policy_evaluation.status) }}
+  </p>
+
+  <div class="summary">
+    <mat-card>
+      <mat-card-content>
+        <strong>{{ run.summary.changes }}</strong>
+        <span>Изменений</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-content>
+        <strong>{{ run.summary.checks.fail }}</strong>
+        <button mat-button (click)="showFailed()">
+          Нарушений политики
+        </button>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-content>
+        <strong>{{ run.summary.checks.unknown }}</strong>
+        <span>Не удалось проверить</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-content>
+        <strong>{{ run.summary.checks.pass }}</strong>
+        <span>Проверок пройдено</span>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-tab-group
+    [selectedIndex]="tab()"
+    (selectedIndexChange)="tab.set($event)"
+  >
+    <mat-tab label="Изменения">
+      <section>
+        <div class="filters">
+          <mat-form-field appearance="outline">
+            <mat-label>Раздел</mat-label>
+
+            <mat-select
+              [value]="changeSection()"
+              (selectionChange)="
+                changeFilter($event.value, changeKind())
+              "
+            >
+              <mat-option value="">Все разделы</mat-option>
+
+              @for (item of sections; track item.value) {
+                <mat-option [value]="item.value">
+                  {{ item.label }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Вид изменения</mat-label>
+
+            <mat-select
+              [value]="changeKind()"
+              (selectionChange)="
+                changeFilter(changeSection(), $event.value)
+              "
+            >
+              <mat-option value="">Все виды</mat-option>
+
+              @for (item of kinds; track item.value) {
+                <mat-option [value]="item.value">
+                  {{ item.label }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <button
+            mat-button
+            (click)="changeFilter('', '')"
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+
+        @if (changesLoading()) {
+          <p role="status">Загрузка изменений…</p>
+        } @else if (changesError()) {
+          <p class="error" role="alert">
+            {{ changesError() }}
+          </p>
+        } @else {
+          @for (change of changes(); track $index) {
+            <mat-card class="entry">
+              <mat-card-content>
+                <p class="meta">
+                  {{ sectionLabel(change.section) }} ·
+                  {{ kindLabel(change.kind) }}
+                </p>
+
+                <h2>{{ changeTitle(change) }}</h2>
+
+                @if (change.field) {
+                  <p>
+                    Поле: <strong>{{ change.field }}</strong>
+                  </p>
+                }
+
+                @if (change.reason) {
+                  <p>{{ reasonLabel(change.reason) }}</p>
+                }
+
+                <div class="values">
+                  <div>
+                    <h3>Было</h3>
+                    <pre>{{ valueLabel(change.before, change.field) }}</pre>
+                  </div>
+
+                  <div>
+                    <h3>Стало</h3>
+                    <pre>{{ valueLabel(change.after, change.field) }}</pre>
+                  </div>
+                </div>
+
+                <details>
+                  <summary>Полные данные изменения</summary>
+                  <pre>{{ change | json }}</pre>
+                </details>
+              </mat-card-content>
+            </mat-card>
+          } @empty {
+            <p>Изменений по выбранным фильтрам нет.</p>
+          }
+        }
+
+        <div class="pager">
+          <button
+            mat-stroked-button
+            (click)="changeIndex.set(changeIndex() - 1)"
+            [disabled]="
+              changesLoading() ||
+              changeIndex() === 0
+            "
+          >
+            Назад
+          </button>
+
+          <span>Страница {{ changeIndex() + 1 }}</span>
+
+          <button
+            mat-stroked-button
+            (click)="changeIndex.set(changeIndex() + 1)"
+            [disabled]="changesLoading() || !changesNext()"
+          >
+            Далее
+          </button>
+
+          <mat-form-field appearance="outline">
+            <mat-label>На странице</mat-label>
+
+            <mat-select
+              [value]="changeSize()"
+              (selectionChange)="changePageSize($event.value)"
+            >
+              @for (size of [10, 20, 50]; track size) {
+                <mat-option [value]="size">
+                  {{ size }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </section>
+    </mat-tab>
+
+    <mat-tab label="Проверки политики">
+      <section>
+        <div class="filters">
+          <mat-form-field appearance="outline">
+            <mat-label>Статус</mat-label>
+
+            <mat-select
+              [value]="checkStatus()"
+              (selectionChange)="
+                checkFilter(
+                  checkSection(),
+                  $event.value,
+                  checkPhase()
+                )
+              "
+            >
+              <mat-option value="">Все статусы</mat-option>
+              <mat-option value="fail">Нарушения</mat-option>
+              <mat-option value="unknown">
+                Недостаточно данных
+              </mat-option>
+              <mat-option value="pass">Выполнено</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Раздел</mat-label>
+
+            <mat-select
+              [value]="checkSection()"
+              (selectionChange)="
+                checkFilter(
+                  $event.value,
+                  checkStatus(),
+                  checkPhase()
+                )
+              "
+            >
+              <mat-option value="">Все разделы</mat-option>
+
+              @for (item of sections; track item.value) {
+                <mat-option [value]="item.value">
+                  {{ item.label }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Тип проверки</mat-label>
+
+            <mat-select
+              [value]="checkPhase()"
+              (selectionChange)="
+                checkFilter(
+                  checkSection(),
+                  checkStatus(),
+                  $event.value
+                )
+              "
+            >
+              <mat-option value="">Все проверки</mat-option>
+              <mat-option value="state">
+                Текущее состояние
+              </mat-option>
+              <mat-option value="change">
+                Изменения относительно эталона
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button
+            mat-button
+            (click)="checkFilter('', '', '')"
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+
+        @if (checksLoading()) {
+          <p role="status">Загрузка проверок…</p>
+        } @else if (checksError()) {
+          <p class="error" role="alert">
+            {{ checksError() }}
+          </p>
+        } @else {
+          @for (check of checks(); track $index) {
+            <mat-card class="entry">
+              <mat-card-content>
+                <p class="meta">
+                  {{ sectionLabel(check.section) }} ·
+                  {{
+                    check.phase === 'state'
+                      ? 'Текущее состояние'
+                      : 'Изменения'
+                  }}
+                </p>
+
+                <h2 [class.error]="check.status === 'fail'">
+                  {{ statusLabel(check.status) }}
+                </h2>
+
+                <p>
+                  Правило: <strong>{{ check.rule_id }}</strong>
+                </p>
+
+                <p class="object">
+                  {{ objectLabel(check.object_key) }}
+                </p>
+
+                @if (check.reason) {
+                  <p>{{ reasonLabel(check.reason) }}</p>
+                }
+
+                @if (
+                  check.expected !== undefined ||
+                  check.actual !== undefined
+                ) {
+                  <div class="values">
+                    <div>
+                      <h3>Ожидалось</h3>
+                      <pre>{{ valueLabel(check.expected) }}</pre>
+                    </div>
+
+                    <div>
+                      <h3>Получено</h3>
+                      <pre>{{ valueLabel(check.actual) }}</pre>
+                    </div>
+                  </div>
+                }
+
+                @if (check.change; as change) {
+                  <p>
+                    Поле изменения:
+                    {{ change.field || 'Объект целиком' }}
+                  </p>
+
+                  <div class="values">
+                    <div>
+                      <h3>Было</h3>
+                      <pre>{{ valueLabel(change.before, change.field) }}</pre>
+                    </div>
+
+                    <div>
+                      <h3>Стало</h3>
+                      <pre>{{ valueLabel(change.after, change.field) }}</pre>
+                    </div>
+                  </div>
+                }
+
+                <details>
+                  <summary>Полные данные проверки</summary>
+                  <pre>{{ check | json }}</pre>
+                </details>
+              </mat-card-content>
+            </mat-card>
+          } @empty {
+            <p>
+              Проверок по выбранным фильтрам нет.
+              {{
+                policyLabel(
+                  run.summary.policy_evaluation.status
+                )
+              }}
+            </p>
+          }
+        }
+
+        <div class="pager">
+          <button
+            mat-stroked-button
+            (click)="checkIndex.set(checkIndex() - 1)"
+            [disabled]="
+              checksLoading() ||
+              checkIndex() === 0
+            "
+          >
+            Назад
+          </button>
+
+          <span>Страница {{ checkIndex() + 1 }}</span>
+
+          <button
+            mat-stroked-button
+            (click)="checkIndex.set(checkIndex() + 1)"
+            [disabled]="checksLoading() || !checksNext()"
+          >
+            Далее
+          </button>
+
+          <mat-form-field appearance="outline">
+            <mat-label>На странице</mat-label>
+
+            <mat-select
+              [value]="checkSize()"
+              (selectionChange)="checkPageSize($event.value)"
+            >
+              @for (size of [10, 20, 50]; track size) {
+                <mat-option [value]="size">
+                  {{ size }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </section>
+    </mat-tab>
+
+    <mat-tab label="Полнота данных">
+      <section>
+        <p>
+          Статусы показывают полноту сравнения по сведениям,
+          записанным сканером.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Раздел</th>
+                <th>Состояние</th>
+                <th>Изменений</th>
+                <th>Пояснение</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (item of coverageRows(); track item.section) {
+                <tr>
+                  <td>{{ sectionLabel(item.section) }}</td>
+                  <td>{{ statusLabel(item.status) }}</td>
+                  <td>
+                    {{ run.summary.by_section[item.section] ?? 0 }}
+                  </td>
+                  <td>
+                    {{ reasonLabel(item.reason) || '—' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </mat-tab>
+
+    <mat-tab label="Сохранённая политика">
+      <section>
+        <p>
+          Это определение, использованное при запуске анализа.
+          Последующие изменения политики его не меняют.
+        </p>
+
+        <p>Версия движка: {{ run.engine_version }}</p>
+
+        @if (run.policy_snapshot !== null) {
+          <pre>{{ run.policy_snapshot | json }}</pre>
+        } @else {
+          <p>Анализ выполнялся без политики.</p>
+        }
+      </section>
+    </mat-tab>
+  </mat-tab-group>
+}

@@ -338,6 +338,13 @@
               <strong>{{ run.summary.checks.pass }}</strong>
               Проверок пройдено
             </p>
+            <a
+  mat-flat-button
+  [routerLink]="['/analyses', run.id]"
+>
+  Открыть подробный отчёт
+</a>
+
           </div>
         </mat-card-content>
       </mat-card>
@@ -397,6 +404,12 @@
                     >
                       Сводка
                     </button>
+                    <a
+  mat-button
+  [routerLink]="['/analyses', run.id]"
+>
+  Подробности
+</a>
                   </td>
                 </tr>
               } @empty {

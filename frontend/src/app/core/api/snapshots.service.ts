@@ -29,6 +29,12 @@ export class SnapshotsService {
     );
   }
 
+  get(id: number) {
+  return this.http.get<AuditRecord>(
+    `/api/v1/audits/${id}`,
+  );
+}
+
   upload(hostId: number, file: File) {
     return this.http.post<AuditRecord>(
       `/api/v1/hosts/${hostId}/snapshots`,

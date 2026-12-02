@@ -37,6 +37,15 @@ export const routes: Routes = [
   title: 'Машина — Linux Audit',
 },
 
+{
+  path: 'analyses/:id',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/analysis-report/analysis-report')
+      .then((m) => m.AnalysisReport),
+  title: 'Отчёт анализа — Linux Audit',
+},
+
   {
     path: '**',
     redirectTo: 'hosts',
