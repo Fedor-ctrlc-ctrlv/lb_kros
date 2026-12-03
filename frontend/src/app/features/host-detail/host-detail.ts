@@ -1,11 +1,13 @@
 import {
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { SnapshotPeriod } from './snapshot-period';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ActivatedRoute,
@@ -61,6 +63,7 @@ import { AuthService } from '../../core/auth/auth.service';
   selector: 'app-host-detail',
   standalone: true,
   imports: [
+    SnapshotPeriod,
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
@@ -89,6 +92,12 @@ export class HostDetail {
 
   readonly host = signal<Host | null>(null);
   readonly snapshots = signal<AuditRecord[]>([]);
+readonly periodSnapshots = signal<AuditRecord[] | null>(null);
+
+readonly visibleSnapshots = computed(
+  () => this.periodSnapshots() ?? this.snapshots(),
+);
+
   readonly policies = signal<PolicySummary[]>([]);
 
   readonly loading = signal(false);

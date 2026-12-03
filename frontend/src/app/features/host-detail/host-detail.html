@@ -21,18 +21,17 @@
     <div class="heading">
       <div>
         <h1>{{ machine.name }}</h1>
+
         <p>
-          {{ machine.hostname }} ·
-          {{ machine.os || 'ОС не указана' }}
+          {{ machine.hostname }} · {{ machine.os || 'ОС не указана' }}
         </p>
+
         <p>{{ machine.description }}</p>
       </div>
 
       <p>
         Эталон:
-        <strong>
-          {{ machine.baseline_audit_id ?? 'Не выбран' }}
-        </strong>
+        <strong>{{ machine.baseline_audit_id ?? 'Не выбран' }}</strong>
       </p>
     </div>
 
@@ -54,9 +53,7 @@
               [formControl]="policyControl"
               [canSelectNullableOptions]="true"
             >
-              <mat-option [value]="null">
-                Без политики
-              </mat-option>
+              <mat-option [value]="null">Без политики</mat-option>
 
               @for (policy of policies(); track policy.id) {
                 <mat-option [value]="policy.id">
@@ -81,9 +78,7 @@
           }
         </div>
 
-        <p>
-          Без политики выполняется только сравнение с эталоном.
-        </p>
+        <p>Без политики выполняется только сравнение с эталоном.</p>
       </mat-card-content>
     </mat-card>
 
@@ -96,9 +91,7 @@
         <mat-card-content>
           <div class="controls">
             <label>
-              <span class="file-label">
-                JSON-файл до 32 MiB
-              </span>
+              <span class="file-label">JSON-файл до 32 MiB</span>
 
               <input
                 #snapshotFile
@@ -114,17 +107,13 @@
               (click)="upload(snapshotFile)"
               [disabled]="!file() || busy() !== null"
             >
-              {{
-                busy() === 'upload'
-                  ? 'Загрузка…'
-                  : 'Загрузить'
-              }}
+              {{ busy() === 'upload' ? 'Загрузка…' : 'Загрузить' }}
             </button>
           </div>
 
           <p>
-            Hostname внутри снимка должен совпадать
-            с {{ machine.hostname }}.
+            Hostname внутри снимка должен совпадать с
+            {{ machine.hostname }}.
           </p>
         </mat-card-content>
       </mat-card>
@@ -134,10 +123,7 @@
       <div class="heading">
         <h2>Снимки</h2>
 
-        @if (
-          auth.isAdmin() &&
-          machine.baseline_audit_id !== null
-        ) {
+        @if (auth.isAdmin() && machine.baseline_audit_id !== null) {
           <button
             mat-stroked-button
             (click)="clearBaseline()"
@@ -147,6 +133,12 @@
           </button>
         }
       </div>
+
+      <app-snapshot-period
+        [hostId]="machine.id"
+        [disabled]="busy() !== null"
+        (records)="periodSnapshots.set($event)"
+      />
 
       <div class="table-wrap">
         <table>
@@ -161,7 +153,7 @@
           </thead>
 
           <tbody>
-            @for (audit of snapshots(); track audit.id) {
+            @for (audit of visibleSnapshots(); track audit.id) {
               <tr>
                 <td>
                   {{ audit.id }}
@@ -215,7 +207,9 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="5">Снимков пока нет.</td>
+                <td colspan="5">
+                  Снимков нет или за выбранный период ничего не найдено.
+                </td>
               </tr>
             }
           </tbody>
@@ -295,8 +289,8 @@
             currentId() === machine.baseline_audit_id
           ) {
             <p>
-              Выбран сам эталон: сравнение не должно найти
-              изменений, но политика всё равно проверяется.
+              Выбран сам эталон: сравнение не должно найти изменений,
+              но политика всё равно проверяется.
             </p>
           }
         </mat-card-content>
@@ -306,9 +300,7 @@
     @if (selectedAnalysis(); as run) {
       <mat-card>
         <mat-card-header>
-          <mat-card-title>
-            Анализ №{{ run.id }}
-          </mat-card-title>
+          <mat-card-title>Анализ №{{ run.id }}</mat-card-title>
         </mat-card-header>
 
         <mat-card-content>
@@ -317,35 +309,36 @@
             Эталон №{{ run.baseline_audit_id }}
           </p>
 
-          <p>
-            {{ policyStatus(run.summary.policy_evaluation.status) }}
-          </p>
+          <p>{{ policyStatus(run.summary.policy_evaluation.status) }}</p>
 
           <div class="summary">
             <p>
               <strong>{{ run.summary.changes }}</strong>
               Изменений
             </p>
+
             <p>
               <strong>{{ run.summary.checks.fail }}</strong>
               Нарушений
             </p>
+
             <p>
               <strong>{{ run.summary.checks.unknown }}</strong>
               Не удалось проверить
             </p>
+
             <p>
               <strong>{{ run.summary.checks.pass }}</strong>
               Проверок пройдено
             </p>
-            <a
-  mat-flat-button
-  [routerLink]="['/analyses', run.id]"
->
-  Открыть подробный отчёт
-</a>
-
           </div>
+
+          <a
+            mat-stroked-button
+            [routerLink]="['/analyses', run.id]"
+          >
+            Открыть подробный отчёт
+          </a>
         </mat-card-content>
       </mat-card>
     }
@@ -382,7 +375,7 @@
                 <th>Эталон</th>
                 <th>Изменений</th>
                 <th>Нарушений</th>
-                <th></th>
+                <th>Действия</th>
               </tr>
             </thead>
 
@@ -390,26 +383,30 @@
               @for (run of history().items; track run.id) {
                 <tr>
                   <td>{{ run.id }}</td>
+
                   <td>
                     {{ run.created_at | date:'dd.MM.yyyy HH:mm:ss' }}
                   </td>
+
                   <td>{{ run.current_audit_id }}</td>
                   <td>{{ run.baseline_audit_id }}</td>
                   <td>{{ run.summary.changes }}</td>
                   <td>{{ run.summary.checks.fail }}</td>
-                  <td>
+
+                  <td class="buttons">
                     <button
                       mat-button
                       (click)="selectedAnalysis.set(run)"
                     >
                       Сводка
                     </button>
+
                     <a
-  mat-button
-  [routerLink]="['/analyses', run.id]"
->
-  Подробности
-</a>
+                      mat-button
+                      [routerLink]="['/analyses', run.id]"
+                    >
+                      Подробности
+                    </a>
                   </td>
                 </tr>
               } @empty {

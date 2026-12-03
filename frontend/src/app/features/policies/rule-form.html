@@ -1,0 +1,107 @@
+<h2 mat-dialog-title>
+  {{ data.rule ? 'Редактировать правило' : 'Добавить правило' }}
+</h2>
+
+<mat-dialog-content>
+  <form
+    id="rule-form"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <mat-form-field appearance="outline">
+      <mat-label>Шаблон</mat-label>
+
+      <mat-select [formControl]="template">
+        @for (item of templates; track item.value) {
+          <mat-option [value]="item.value">
+            {{ item.label }}
+          </mat-option>
+        }
+
+        <mat-option value="advanced">
+          Дополнительное правило — JSON
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (template.value === 'advanced') {
+      <p>
+        Параметры существующего правила сохранены.
+        Окончательную проверку выполнит сервер
+        при сохранении политики.
+      </p>
+
+      <mat-form-field appearance="outline">
+        <mat-label>JSON одного правила</mat-label>
+
+        <textarea
+          matInput
+          formControlName="raw"
+          rows="14"
+          spellcheck="false"
+        ></textarea>
+
+        @if (form.controls.raw.invalid) {
+          <mat-error>Введите правило</mat-error>
+        }
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>ID правила</mat-label>
+        <input matInput formControlName="id">
+
+        <mat-hint>
+          Уникальный идентификатор для отчёта
+        </mat-hint>
+
+        @if (form.controls.id.invalid) {
+          <mat-error>Введите ID</mat-error>
+        }
+      </mat-form-field>
+
+      @for (field of fields(); track field.key) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ field.label }}</mat-label>
+
+          @if (field.options) {
+            <mat-select [formControlName]="field.key">
+              @for (option of field.options; track option) {
+                <mat-option [value]="option">
+                  {{ option }}
+                </mat-option>
+              }
+            </mat-select>
+          } @else {
+            <input matInput [formControlName]="field.key">
+          }
+
+          @if (field.hint) {
+            <mat-hint>{{ field.hint }}</mat-hint>
+          }
+
+          @if (form.controls[field.key].invalid) {
+            <mat-error>Проверьте значение</mat-error>
+          }
+        </mat-form-field>
+      }
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>
+    Отмена
+  </button>
+
+  <button
+    mat-flat-button
+    type="submit"
+    form="rule-form"
+  >
+    Добавить в черновик
+  </button>
+</mat-dialog-actions>

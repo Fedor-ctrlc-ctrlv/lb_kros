@@ -1,0 +1,183 @@
+<h1>Общие отчёты</h1>
+
+<p>
+  Текущее состояние хостов, назначений и правил.
+  Результаты сравнений находятся в истории конкретного хоста.
+</p>
+
+<div class="controls">
+  <mat-form-field appearance="outline">
+    <mat-label>Отчёт</mat-label>
+
+    <mat-select
+      [value]="kind()"
+      (selectionChange)="select($event.value)"
+    >
+      @for (item of kinds; track item.key) {
+        <mat-option [value]="item.key">
+          {{ item.label }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Поиск в отчёте</mat-label>
+    <input matInput [formControl]="search">
+  </mat-form-field>
+
+  <button
+    mat-stroked-button
+    (click)="refresh()"
+    [disabled]="loading()"
+  >
+    Обновить
+  </button>
+</div>
+
+@if (loading()) {
+  <p role="status">Загрузка…</p>
+}
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (!loading() && !error()) {
+  <p>Показано {{ visible().length }} из {{ rows().length }}.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          @switch (kind()) {
+            @case ('hosts-with-policies') {
+              <th>Хост</th>
+              <th>Hostname</th>
+              <th>Политика</th>
+            }
+
+            @case ('hosts-with-baselines') {
+              <th>Хост</th>
+              <th>Hostname</th>
+              <th>Эталон</th>
+              <th>Состояние</th>
+              <th>Время сбора эталона</th>
+            }
+
+            @case ('audits-with-hosts') {
+              <th>Снимок</th>
+              <th>Хост</th>
+              <th>Hostname</th>
+              <th>Состояние</th>
+              <th>Версия</th>
+              <th>Время сбора</th>
+            }
+
+            @case ('policy-rules') {
+              <th>Политика</th>
+              <th>Правило</th>
+              <th>Тип проверки</th>
+              <th>Раздел</th>
+              <th>Определение</th>
+            }
+          }
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (row of visible(); track $index) {
+          <tr>
+            @switch (kind()) {
+              @case ('hosts-with-policies') {
+                <td>
+                  <a [routerLink]="['/hosts', row.host_id]">
+                    {{ row.host_name }} · №{{ row.host_id }}
+                  </a>
+                </td>
+
+                <td>{{ row.hostname }}</td>
+
+                <td>
+                  @if (row.policy_id != null) {
+                    <a routerLink="/policies">
+                      {{ row.policy_name }} · №{{ row.policy_id }}
+                    </a>
+                  } @else {
+                    Не назначена
+                  }
+                </td>
+              }
+
+              @case ('hosts-with-baselines') {
+                <td>
+                  <a [routerLink]="['/hosts', row.host_id]">
+                    {{ row.host_name }} · №{{ row.host_id }}
+                  </a>
+                </td>
+
+                <td>{{ row.hostname }}</td>
+
+                <td>{{ row.baseline_audit_id ?? 'Не выбран' }}</td>
+
+                <td>{{ row.baseline_status ?? '—' }}</td>
+
+                <td>
+                  {{
+                    (row.baseline_created_at | date:'dd.MM.yyyy HH:mm:ss')
+                      ?? '—'
+                  }}
+                </td>
+              }
+
+              @case ('audits-with-hosts') {
+                <td>№{{ row.audit_id }}</td>
+
+                <td>
+                  <a [routerLink]="['/hosts', row.host_id]">
+                    {{ row.host_name }} · №{{ row.host_id }}
+                  </a>
+                </td>
+
+                <td>{{ row.hostname }}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.snapshot_version }}</td>
+
+                <td>
+                  {{ row.snapshot_created_at | date:'dd.MM.yyyy HH:mm:ss' }}
+                </td>
+              }
+
+              @case ('policy-rules') {
+                <td>
+                  <a routerLink="/policies">
+                    {{ row.policy_name }} · №{{ row.policy_id }}
+                  </a>
+                </td>
+
+                <td>{{ row.rule_id }}</td>
+
+                <td>
+                  {{ row.phase === 'state' ? 'Состояние' : 'Изменения' }}
+                </td>
+
+                <td>{{ row.section }}</td>
+
+                <td>
+                  <details>
+                    <summary>JSON правила</summary>
+                    <pre>{{ row.definition | json }}</pre>
+                  </details>
+                </td>
+              }
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">Нет записей по заданному поиску.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

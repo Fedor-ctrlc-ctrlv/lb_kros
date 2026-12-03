@@ -1,0 +1,229 @@
+<div class="heading">
+  <h1>Политики безопасности</h1>
+
+  <div class="buttons">
+    <button
+      mat-stroked-button
+      (click)="loadList()"
+      [disabled]="loading() || busy()"
+    >
+      Обновить список
+    </button>
+
+    @if (auth.isAdmin()) {
+      <button
+        mat-flat-button
+        (click)="metadata(true)"
+        [disabled]="busy()"
+      >
+        Создать политику
+      </button>
+    }
+  </div>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p role="status">Загрузка списка…</p>
+}
+
+<mat-form-field appearance="outline" class="search">
+  <mat-label>Поиск политик</mat-label>
+  <input matInput [formControl]="search">
+</mat-form-field>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Название</th>
+        <th>Состояние</th>
+        <th>Правил состояния</th>
+        <th>Правил изменений</th>
+        <th></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (policy of visible(); track policy.id) {
+        <tr [class.selected]="selected()?.id === policy.id">
+          <td>
+            <strong>{{ policy.name }}</strong>
+            <p>{{ policy.description }}</p>
+          </td>
+
+          <td>
+            {{
+              policy.configured
+                ? 'Определение сохранено'
+                : 'Не настроена'
+            }}
+          </td>
+
+          <td>{{ policy.state_rule_count }}</td>
+          <td>{{ policy.change_rule_count }}</td>
+
+          <td>
+            <button
+              mat-button
+              (click)="open(policy)"
+              [disabled]="busy()"
+            >
+              Открыть
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5">Политики не найдены.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (selected(); as policy) {
+  <section class="editor">
+    <div class="heading">
+      <div>
+        <h2>{{ policy.name }}</h2>
+        <p>{{ policy.description }}</p>
+      </div>
+
+      @if (auth.isAdmin()) {
+        <div class="buttons">
+          <button
+            mat-stroked-button
+            (click)="metadata()"
+            [disabled]="busy()"
+          >
+            Название и описание
+          </button>
+
+          <button
+            mat-button
+            (click)="removePolicy()"
+            [disabled]="busy()"
+          >
+            Удалить политику
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (!policy.configured) {
+      <p>
+        Политика ещё не настроена.
+        Сохраните определение перед использованием в анализе.
+      </p>
+    }
+
+    @if (dirty()) {
+      <p role="status">
+        Есть несохранённые изменения правил.
+      </p>
+    }
+
+    <p>
+      Изменения правил попадут на сервер только после нажатия
+      «Сохранить правила». Старые анализы не изменятся.
+    </p>
+
+    @for (group of groups; track group.phase) {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>
+            {{ group.label }}
+          </mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          @if (auth.isAdmin()) {
+            <button
+              mat-stroked-button
+              (click)="editRule(group.phase)"
+              [disabled]="busy()"
+            >
+              Добавить правило
+            </button>
+          }
+
+          @for (
+            rule of draft()?.[group.phase] ?? [];
+            track $index
+          ) {
+            <div class="rule">
+              <div>
+                <strong>{{ rule.id }}</strong>
+
+                <p>
+                  {{ rule.section }} ·
+                  {{ rule.operator || rule.kind }}
+                  {{ rule.field ? ' · ' + rule.field : '' }}
+                </p>
+
+                <details>
+                  <summary>Параметры правила</summary>
+                  <pre>{{ rule | json }}</pre>
+                </details>
+              </div>
+
+              @if (auth.isAdmin()) {
+                <div class="buttons">
+                  <button
+                    mat-button
+                    (click)="editRule(group.phase, $index)"
+                    [disabled]="busy()"
+                  >
+                    Изменить
+                  </button>
+
+                  <button
+                    mat-button
+                    (click)="removeRule(group.phase, $index)"
+                    [disabled]="busy()"
+                  >
+                    Убрать
+                  </button>
+                </div>
+              }
+            </div>
+          } @empty {
+            <p>Правил нет.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (auth.isAdmin()) {
+      <div class="buttons save-bar">
+        <button
+          mat-flat-button
+          (click)="save()"
+          [disabled]="
+            busy() ||
+            (!dirty() && policy.configured)
+          "
+        >
+          {{ busy() ? 'Подождите…' : 'Сохранить правила' }}
+        </button>
+
+        <button
+          mat-stroked-button
+          (click)="reset()"
+          [disabled]="busy()"
+        >
+          Загрузить сохранённое определение
+        </button>
+      </div>
+    }
+
+    <details>
+      <summary>JSON определения</summary>
+      <pre>{{ draft() | json }}</pre>
+    </details>
+  </section>
+}

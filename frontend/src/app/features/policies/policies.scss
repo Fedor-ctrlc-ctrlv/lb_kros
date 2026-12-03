@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  max-width: 1300px;
+  margin: auto;
+}
+
+.heading,
+.buttons {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.heading {
+  justify-content: space-between;
+}
+
+.search {
+  width: min(100%, 500px);
+  margin-top: 16px;
+}
+
+.table-wrap {
+  overflow: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 14px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.selected {
+  background: var(--mat-sys-secondary-container);
+}
+
+td p {
+  margin-bottom: 0;
+}
+
+.editor {
+  margin-top: 32px;
+}
+
+mat-card {
+  margin: 24px 0;
+}
+
+mat-card-content {
+  padding-top: 16px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: 20px 0;
+}
+
+.rule > div {
+  min-width: 0;
+}
+
+.rule strong {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 300px;
+  overflow: auto;
+  background: var(--mat-sys-surface-container);
+  padding: 16px;
+  border-radius: 8px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--mat-sys-primary);
+}
+
+.error {
+  color: var(--mat-sys-error);
+  overflow-wrap: anywhere;
+}
+
+.save-bar {
+  margin-bottom: 24px;
+}
+
+@media (max-width: 600px) {
+  .rule {
+    flex-direction: column;
+  }
+}
