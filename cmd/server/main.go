@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,6 +16,7 @@ import (
 	"web-api/internal/api/middleware"
 	"web-api/internal/config"
 	"web-api/internal/database"
+	"web-api/internal/observability"
 	"web-api/internal/repository"
 	"web-api/internal/services"
 )
@@ -24,6 +26,19 @@ func main() {
 	if err != nil {
 		log.Fatal("configuration error: ", err)
 	}
+
+	logDir := os.Getenv("LOG_DIR")
+	if logDir == "" {
+		logDir = "logs"
+	}
+
+	logger, logFile, err := observability.NewLogger(logDir)
+	if err != nil {
+		log.Fatal("logger initialization failed: ", err)
+	}
+	defer logFile.Close()
+
+	slog.Info("Application starting", "event", "app_start")
 
 	ctx := context.Background()
 
@@ -70,11 +85,25 @@ func main() {
 
 	analysisRepo := analysis.NewRepository(db)
 	analysisService := analysis.NewService(analysisRepo)
-	router = analysis.Register(router, analysisService, authMiddleware)
+
+	router = analysis.Register(
+		router,
+		analysisService,
+		authMiddleware,
+	)
+
+	logRouter := http.NewServeMux()
+
+	logRouter.HandleFunc(
+		"POST /api/v1/client-logs",
+		observability.ClientLogs(logger),
+	)
+
+	logRouter.Handle("/", router)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddress(),
-		Handler:           router,
+		Handler:           observability.HTTP(logger, logRouter),
 		ReadHeaderTimeout: cfg.HTTP.ReadHeaderTimeout,
 		ReadTimeout:       cfg.HTTP.ReadTimeout,
 		WriteTimeout:      cfg.HTTP.WriteTimeout,

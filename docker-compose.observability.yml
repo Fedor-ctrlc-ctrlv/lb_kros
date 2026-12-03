@@ -1,0 +1,46 @@
+name: linux-audit-observability
+
+services:
+  loki:
+    image: grafana/loki:3.7.9
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/config.yml
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./observability/loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+
+  fluent-bit:
+    image: fluent/fluent-bit:4.2.0
+    restart: unless-stopped
+    depends_on:
+      - loki
+    volumes:
+      - ./logs:/logs:ro
+      - ./observability/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./observability/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - fluentbit_loki_data:/state
+
+  grafana:
+    image: grafana/grafana:13.3.0-slim
+    restart: unless-stopped
+    depends_on:
+      - loki
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/datasource.yml:/etc/grafana/provisioning/datasources/logs.yml:ro
+      - ./observability/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/audit.yml:ro
+      - ./observability/grafana/dashboards:/etc/grafana/audit-dashboards:ro
+
+volumes:
+  loki_data:
+  fluentbit_loki_data:
+  grafana_data:
